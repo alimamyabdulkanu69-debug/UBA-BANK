@@ -1,12 +1,13 @@
 import streamlit as st
 import pandas as pd
-from mistralai import Mistral
+from mistralai.client import MistralClient
+from mistralai.models.chat_message import ChatMessage
 
 # Page config
 st.set_page_config(page_title="HBDB Banking Bot", layout="wide")
 
 # Initialize Mistral client
-client = Mistral(api_key="Z5xYkZ8kJjNfJCJVOJDLwXO27OJfaZi5")
+client = MistralClient(api_key="Z5xYkZ8kJjNfJCJVOJDLwXO27OJfaZi5")
 
 # Load FAQ data
 @st.cache_data
@@ -61,12 +62,14 @@ If a question is not answerable from the FAQs, politely let the customer know an
 {faq_context}"""
                 
                 # Call Mistral API
-                response = client.chat.complete(
+                messages = [
+                    ChatMessage(role="system", content=system_prompt),
+                    *[ChatMessage(role=m["role"], content=m["content"]) for m in st.session_state.messages]
+                ]
+                
+                response = client.chat(
                     model="mistral-large-latest",
-                    messages=[
-                        {"role": "system", "content": system_prompt},
-                        *[{"role": m["role"], "content": m["content"]} for m in st.session_state.messages]
-                    ],
+                    messages=messages,
                     temperature=0.7,
                     max_tokens=500
                 )
